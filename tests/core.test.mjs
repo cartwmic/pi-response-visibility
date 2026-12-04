@@ -143,14 +143,13 @@ test('paired scripted completion preserves request options, abort and errors', a
   }
   assert.equal(await exercise(stock), await exercise(patched));
 });
-test('bundle anchors match the installed Pi, including the 1.8.0 SSE-reader and reasoning-state drift', async t => {
+test('bundle anchors match the installed Pi, including the Pi 1.7 SSE-reader and reasoning-state drift', async t => {
   const root = await fixture(t);
   const chunks = join(root, 'dist/bundle/chunks');
   const names = (await readdir(chunks)).filter(name => name.endsWith('.js'));
   const texts = await Promise.all(names.map(name => readFile(join(chunks, name), 'utf8')));
-  // Pi 1.8.0 rebuilt both regions: the codex SSE reader swapped
-  // decoder=new TextDecoder,buffer="" for sse=new SseDecoder plus an abort
-  // listener, and the completions reasoning-state declaration gained
+  // Pi 1.7.0 rebuilt both regions (1.8.0 is identical there): the codex SSE reader swapped
+  // decoder=new TextDecoder,buffer="" for sse=new SseDecoder, and the completions reasoning-state declaration gained
   // streamedReasoningField/streamedReasoningOpaque. The patch anchors on the
   // version-independent shared parts; each must occur exactly once in the
   // chunk the patch targets (chunks are located by content, as the patch does).

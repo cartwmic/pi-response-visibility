@@ -23,7 +23,7 @@ const m = marker;
 const telemetry = `globalThis[Symbol.for("${CONTRACT}")]`;
 // Minified equivalents of the SDK specs, for Pi builds that ship a bundle.
 const bundleSpecs = [
-  // Anchor is the tail shared by Pi <=1.7 (decoder=new TextDecoder,buffer="") and 1.8 (sse=new SseDecoder + abort listener).
+  // Anchor is the tail shared by Pi <=1.6 (decoder=new TextDecoder,buffer="") and 1.7+ (sse=new SseDecoder).
   [bundleCodex, 'onAbort=()=>{reader.cancel().catch(()=>{})};', `onAbort=()=>{reader.cancel().catch(()=>{})};visibilityCodex?.emit({stage:"registration",transport:"sse"});${m}`],
   [bundleCodex, 'async function*mapCodexEvents(events,output,model,onProviderStreamEvent){', `async function*mapCodexEvents(events,output,model,onProviderStreamEvent,visibilityCodex){${m}`],
   [bundleCodex, 'for await(let event of events){try{', `for await(let event of events){visibilityCodex?.event(event);${m}try{`],
@@ -49,7 +49,7 @@ const bundleSpecs = [
   [bundleCodex, 'validateRetryDelayMs(retryAfterDelayMs,options);await sleep(delayMs,options?.signal);', `validateRetryDelayMs(retryAfterDelayMs,options);let visibilityBackoffStart=performance.now();visibilityCodex?.emit({stage:"backoff",delayMs});await sleep(delayMs,options?.signal);visibilityCodex?.emit({stage:"backoff",delayMs,durationMs:performance.now()-visibilityBackoffStart});${m}`],
   [bundleCodex, 'let delayMs=BASE_DELAY_MS*2**attempt;await sleep(delayMs,options?.signal);', `let delayMs=BASE_DELAY_MS*2**attempt,visibilityBackoffStart=performance.now();visibilityCodex?.emit({stage:"backoff",delayMs});await sleep(delayMs,options?.signal);visibilityCodex?.emit({stage:"backoff",delayMs,durationMs:performance.now()-visibilityBackoffStart});${m}`],
   [bundleCodex, 'if(websocketDisabledForSession&&recordWebSocketSseFallback(cacheSessionId),', `if(websocketDisabledForSession&&(visibilityCodex?.emit({stage:"fallback",transport:"sse"}),recordWebSocketSseFallback(cacheSessionId)),${m}`],
-  // Anchor stops before the version-dependent tail (Pi <=1.7: applyStreamedReasoningDetails=; 1.8: streamedReasoningField,streamedReasoningOpaque,applyStreamedReplayData=).
+  // Anchor stops before the version-dependent tail (Pi <=1.6: applyStreamedReasoningDetails=; 1.7+: streamedReasoningField,streamedReasoningOpaque,applyStreamedReplayData=).
   [bundleHttp, 'timestamp:Date.now()},streamedReasoningDetails,', `timestamp:Date.now()},visibilityHTTP=${telemetry}?.http?.(options,model),${m}streamedReasoningDetails,`],
   [bundleHttp, 'options?.fetch,cacheSessionId,compat)', `visibilityHTTP?.fetch??options?.fetch,cacheSessionId,compat)${m}`],
   [bundleHttp, 'for await(let chunk of openaiStream){', `for await(let chunk of openaiStream){visibilityHTTP?.event(chunk);${m}`],
