@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, cp, readFile, writeFile, rm, realpath } from 'node:fs/promises';
+import { mkdtemp, cp, readFile, writeFile, rm, realpath, readdir } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -142,4 +142,23 @@ test('paired scripted completion preserves request options, abort and errors', a
     return bytes;
   }
   assert.equal(await exercise(stock), await exercise(patched));
+});
+test('bundle anchors match the installed Pi, including the Pi 1.7 SSE-reader and reasoning-state drift', async t => {
+  const root = await fixture(t);
+  const chunks = join(root, 'dist/bundle/chunks');
+  const names = (await readdir(chunks)).filter(name => name.endsWith('.js'));
+  const texts = await Promise.all(names.map(name => readFile(join(chunks, name), 'utf8')));
+  // Pi 1.7.0 rebuilt both regions (1.8.0 is identical there): the codex SSE reader swapped
+  // decoder=new TextDecoder,buffer="" for sse=new SseDecoder, and the completions reasoning-state declaration gained
+  // streamedReasoningField/streamedReasoningOpaque. The patch anchors on the
+  // version-independent shared parts; each must occur exactly once in the
+  // chunk the patch targets (chunks are located by content, as the patch does).
+  const codex = texts.filter(text => text.includes('recordWebSocketSseFallback'));
+  assert.equal(codex.length, 1, 'one codex bundle chunk');
+  assert.equal(codex[0].split('onAbort=()=>{reader.cancel().catch(()=>{})};').length - 1, 1, 'codex SSE reader anchor');
+  const http = texts.filter(text => text.includes('streamedReasoningDetails'));
+  assert.equal(http.length, 1, 'one completions bundle chunk');
+  assert.equal(http[0].split('timestamp:Date.now()},streamedReasoningDetails,').length - 1, 1, 'completions reasoning-state anchor');
+  // Every spec, not just these two, must resolve against the installed Pi.
+  assert.equal(run(root, 'check').state, 'stock');
 });
